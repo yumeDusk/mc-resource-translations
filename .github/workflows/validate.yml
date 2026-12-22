@@ -1,0 +1,26 @@
+name: Validate signed translations
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['channel.json', 'projects/**', 'hashes/**']
+permissions:
+  contents: read
+jobs:
+  signed-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      HEAD_SHA: ${{ github.sha }}
+      PCL_PUBLIC_KEY: ${{ vars.PCL_PUBLIC_KEY }}
+    steps:
+      - name: Verify with the protected base revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git fetch --quiet --no-tags https://github.com/yumeDusk/mc-resource-translations.git "$HEAD_SHA" "$BASE"
+          git show "$BASE:verify.mjs" > "$RUNNER_TEMP/verify.mjs"
+          node "$RUNNER_TEMP/verify.mjs" "$BASE" "$HEAD_SHA"
